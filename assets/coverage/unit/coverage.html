@@ -3,7 +3,7 @@
 <html>
 	<head>
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-		<title>util: Go Coverage Report</title>
+		<title>cli: Go Coverage Report</title>
 		<style>
 			body {
 				background: black;
@@ -55,13 +55,23 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">protty/pkg/util/component_name.go (100.0%)</option>
+				<option value="file0">protty/internal/adapter/cli/root.go (0.0%)</option>
 				
-				<option value="file1">protty/pkg/util/jq.go (0.0%)</option>
+				<option value="file1">protty/internal/adapter/cli/start.go (0.0%)</option>
 				
-				<option value="file2">protty/pkg/util/kebab_case.go (0.0%)</option>
+				<option value="file2">protty/internal/infrastructure/config/option.go (0.0%)</option>
 				
-				<option value="file3">protty/pkg/util/sed.go (72.7%)</option>
+				<option value="file3">protty/internal/infrastructure/config/start_command_config.go (0.0%)</option>
+				
+				<option value="file4">protty/internal/infrastructure/service/reverse_proxy.go (0.0%)</option>
+				
+				<option value="file5">protty/pkg/util/component_name.go (100.0%)</option>
+				
+				<option value="file6">protty/pkg/util/jq.go (0.0%)</option>
+				
+				<option value="file7">protty/pkg/util/kebab_case.go (0.0%)</option>
+				
+				<option value="file8">protty/pkg/util/sed.go (72.7%)</option>
 				
 				</select>
 			</div>
@@ -84,7 +94,613 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">package util
+		<pre class="file" id="file0" style="display: none">package cli
+
+import (
+        "github.com/spf13/cobra"
+)
+
+type RootCommand struct {
+        cobraCmd *cobra.Command
+}
+
+func NewRootCommand() *RootCommand <span class="cov0" title="0">{
+        rootCommand := &amp;RootCommand{}
+
+        rootCommand.cobraCmd = &amp;cobra.Command{
+                Use:   "protty",
+                Short: "Protty is a HTTP proxy written in Go that redirects requests to a remote host",
+        }
+
+        rootCommand.cobraCmd.CompletionOptions.HiddenDefaultCmd = true
+
+        return rootCommand
+}</span>
+
+func (c *RootCommand) GetCobraCommand() *cobra.Command <span class="cov0" title="0">{
+        return c.cobraCmd
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package cli
+
+import (
+        "errors"
+        "fmt"
+        "github.com/spf13/cobra"
+        "net/http"
+        "protty/internal/infrastructure/config"
+        "protty/internal/infrastructure/service"
+        "strings"
+        "text/template"
+)
+
+type StartCommand struct {
+        cobraCmd        *cobra.Command
+        reverseProxySvc *service.ReverseProxyService
+        cfg             *config.StartCommandConfig
+        errSetFromEnv   error
+}
+
+func NewStartCommand(cfg *config.StartCommandConfig, reverseProxySvc *service.ReverseProxyService, parentCommand *cobra.Command) *StartCommand <span class="cov0" title="0">{
+        startCommand := &amp;StartCommand{
+                reverseProxySvc: reverseProxySvc,
+                cfg:             cfg,
+                errSetFromEnv:   cfg.SetFromEnv(), // parse in this place, cos we should do it before command flag parsing (handling of the error places in the runE func)
+        }
+
+        startCommand.cobraCmd = &amp;cobra.Command{
+                Use:   "start",
+                Short: "Start the proxy",
+                RunE:  startCommand.runE,
+        }
+
+        parentCommand.AddCommand(startCommand.GetCobraCommand())
+
+        startCommand.cobraCmd.Flags().SortFlags = false
+        startCommand.cobraCmd.Flags().StringVar(buildFlagArgs(&amp;cfg.LogLevel))
+        startCommand.cobraCmd.Flags().IntVar(buildFlagArgs(&amp;cfg.LocalPort))
+        startCommand.cobraCmd.Flags().StringVar(buildFlagArgs(&amp;cfg.RemoteURI))
+        startCommand.cobraCmd.Flags().Float64Var(buildFlagArgs(&amp;cfg.ThrottleRateLimit))
+        startCommand.cobraCmd.Flags().StringVar(buildFlagArgs(&amp;cfg.TransformRequestUrlSED))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.AdditionalRequestHeaders))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.TransformRequestBodySED))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.TransformRequestBodyJQ))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.AdditionalResponseHeaders))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.TransformResponseBodySED))
+        startCommand.cobraCmd.Flags().StringArrayVar(buildFlagArgs(&amp;cfg.TransformResponseBodyJQ))
+
+        startCommand.cobraCmd.Example = startCommand.getExamples()
+        startCommand.cobraCmd.SetHelpTemplate(
+                startCommand.cobraCmd.HelpTemplate() +
+                        "\n*Use CLI flags, environment variables or request headers to configure settings. " +
+                        "The settings will be applied in the following priority: environment variables -&gt; CLI flags -&gt; request headers\n")
+
+        return startCommand
+}</span>
+
+func (c *StartCommand) GetCobraCommand() *cobra.Command <span class="cov0" title="0">{
+        return c.cobraCmd
+}</span>
+
+func (c *StartCommand) runE(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
+        if c.errSetFromEnv != nil </span><span class="cov0" title="0">{
+                return c.errSetFromEnv
+        }</span>
+        <span class="cov0" title="0">if err := c.cfg.Validate(); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov0" title="0">if err := c.reverseProxySvc.Start(c.cfg); !errors.Is(err, http.ErrServerClosed) </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *StartCommand) getExamples() string <span class="cov0" title="0">{
+        textTemplate := `  # Start the proxy with default values
+  {{ .Cmd.CommandPath }}
+  
+  # Start the proxy with specific log level
+  {{ .Cmd.CommandPath }} --{{ .Cfg.LogLevel.GetFlagName }} info
+
+  # Start the proxy with a specific local port
+  {{ .Cmd.CommandPath }} --{{ .Cfg.LocalPort.GetFlagName }} 8080
+  
+  # Start the proxy with a specific remote URI and specific throttle rate limit 
+  {{ .Cmd.CommandPath }} --{{ .Cfg.RemoteURI.GetFlagName }} https://www.githubstatus.com --{{ .Cfg.ThrottleRateLimit.GetFlagName }} 2
+
+  # Start the proxy with a specific additional request headers
+  {{ .Cmd.CommandPath }} --{{ .Cfg.AdditionalRequestHeaders.GetFlagName }} 'Authorization: Bearer authtoken-with:any:symbols' --{{ .Cfg.AdditionalRequestHeaders.GetFlagName }} 'X-Another-One: another-value'
+
+  # Start the proxy with a specific SED expression for response transformation
+  {{ .Cmd.CommandPath }} --{{ .Cfg.TransformResponseBodySED.GetFlagName }} 's|old|new|g'
+
+  # Start the proxy with a specific SED expressions pipeline for response transformation
+  {{ .Cmd.CommandPath }} --{{ .Cfg.TransformResponseBodySED.GetFlagName }} 's|old|new-stage-1|g' --{{ .Cfg.TransformResponseBodySED.GetFlagName }} 's|new-stage-1|new-stage-2|g'
+
+  # Start the proxy with a specific SED expressions pipeline for response transformation (configured with env)
+  {{ .Cfg.TransformResponseBodySED.GetEnvName }}_0='s|old|new-stage-1|g' {{ .Cfg.TransformResponseBodySED.GetEnvName }}_1='s|new-stage-1|new-stage-2|g' {{ .Cmd.CommandPath }}
+
+  # Start the proxy with a specific JQ expressions pipeline for response transformation
+  {{ .Cmd.CommandPath }} --{{ .Cfg.TransformResponseBodyJQ.GetFlagName }} '.[] | .id'`
+
+        t, b := new(template.Template), new(strings.Builder)
+        err := template.Must(t.Parse(textTemplate)).Execute(b, struct {
+                Cmd *cobra.Command
+                Cfg *config.StartCommandConfig
+        }{c.cobraCmd, c.cfg})
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">return b.String()</span>
+}
+
+func buildFlagArgs[T config.OptionValueType](o *config.Option[T]) (*T, string, T, string) <span class="cov0" title="0">{
+        o.MarkAsAddedToCLI()
+        description := o.Description + fmt.Sprintf(" | Env variable alias: %s | Request header alias: %s", o.GetEnvName(), o.GetHeaderName())
+        return &amp;o.Value, o.GetFlagName(), o.Value, description
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package config
+
+import (
+        "protty/pkg/util"
+        "strings"
+)
+
+type OptionValueType interface {
+        int | string | float64 | []string
+}
+
+type Option[T OptionValueType] struct {
+        Name         string
+        Description  string
+        IsAddedToCLI bool
+        Value        T
+}
+
+func (o *Option[T]) GetHeaderName() string <span class="cov0" title="0">{
+        return strings.ToUpper("x-protty-" + o.GetFlagName())
+}</span>
+
+func (o *Option[T]) GetEnvName() string <span class="cov0" title="0">{
+        return strings.ToUpper(strings.ReplaceAll(o.GetFlagName(), "-", "_"))
+}</span>
+
+func (o *Option[T]) GetFlagName() string <span class="cov0" title="0">{
+        return util.ToKebabCase(o.Name)
+}</span>
+
+// MarkAsAddedToCLI developed for avoiding forgetting adding config's fields to the cobra CLI commands
+func (o *Option[T]) MarkAsAddedToCLI() <span class="cov0" title="0">{
+        o.IsAddedToCLI = true
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package config
+
+import (
+        "crypto/md5"
+        "fmt"
+        "github.com/facette/natsort"
+        "github.com/sirupsen/logrus"
+        "net/http"
+        "net/url"
+        "os"
+        "protty/pkg/util"
+        "reflect"
+        "regexp"
+        "strconv"
+        "strings"
+)
+
+type StartCommandConfig struct {
+        LogLevel                  Option[string]   `default:"debug" description:"On which host, the throttle rate limit should be applied"`
+        LocalPort                 Option[int]      `default:"80" description:"Verbosity level (panic, fatal, error, warn, info, debug, trace)"`
+        RemoteURI                 Option[string]   `default:"https://example.com:443" description:"Listening port for the proxy"`
+        ThrottleRateLimit         Option[float64]  `description:"How many requests can be send to the remote resource per second"`
+        TransformRequestUrlSED    Option[string]   `description:"SED expression for request URL transformation"`
+        AdditionalRequestHeaders  Option[[]string] `description:"Array of additional request headers in format Header: Value"`
+        TransformRequestBodySED   Option[[]string] `description:"Pipeline of SED expressions for request body transformation"`
+        TransformRequestBodyJQ    Option[[]string] `description:"Pipeline of JQ expressions for request body transformation"`
+        AdditionalResponseHeaders Option[[]string] `description:"Array of additional response headers in format Header: Value"`
+        TransformResponseBodySED  Option[[]string] `description:"Pipeline of SED expressions for response body transformation"`
+        TransformResponseBodyJQ   Option[[]string] `description:"Pipeline of JQ expressions for response body transformation"`
+}
+
+func GetStartCommandConfig() *StartCommandConfig <span class="cov0" title="0">{
+        cfg := StartCommandConfig{}
+        e := reflect.ValueOf(cfg)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov0" title="0">{
+                opt := e.Type().Field(i)
+                optAddr := reflect.ValueOf(&amp;cfg).Elem().FieldByName(opt.Name).Addr()
+                optValueField := optAddr.Elem().FieldByName("Value")
+
+                // Set name in kebab case for all config fields
+                optNameField := optAddr.Elem().FieldByName("Name")
+                optNameField.SetString(opt.Name)
+
+                // Set description from struct tag
+                optDescriptionField := optAddr.Elem().FieldByName("Description")
+                if tagValue := opt.Tag.Get("description"); tagValue != "" </span><span class="cov0" title="0">{
+                        optDescriptionField.SetString(tagValue)
+                }</span>
+
+                // Set default from struct tag
+                <span class="cov0" title="0">if tagValue := opt.Tag.Get("default"); tagValue != "" </span><span class="cov0" title="0">{
+                        if err := setOptValue(&amp;optValueField, tagValue); err != nil </span><span class="cov0" title="0">{
+                                panic(fmt.Sprintf("parsing default tag of option %s: %s", opt.Name, err))</span>
+                        }
+                }
+        }
+        <span class="cov0" title="0">return &amp;cfg</span>
+}
+
+func (c *StartCommandConfig) SetFromEnv() error <span class="cov0" title="0">{
+        e := reflect.ValueOf(*c)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov0" title="0">{
+                opt := e.Type().Field(i)
+                optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
+                optValueField := optAddr.Elem().FieldByName("Value")
+
+                // Lookup for the env variable (can be move to the separate function)
+                envName := optAddr.MethodByName("GetEnvName").Call([]reflect.Value{})[0].String()
+
+                if optValueField.Kind() == reflect.Slice </span><span class="cov0" title="0">{
+                        envValuesSlice := []string{}
+                        sortedEnviron := os.Environ()
+                        natsort.Sort(sortedEnviron)
+                        for _, envPair := range sortedEnviron </span><span class="cov0" title="0">{
+                                envPairSlice := strings.Split(envPair, "=")
+                                eName, eVal := envPairSlice[0], envPairSlice[1]
+                                if isMatch, _ := regexp.MatchString(envName+`(_\d+)?$`, eName); isMatch </span><span class="cov0" title="0">{
+                                        envValuesSlice = append(envValuesSlice, eVal)
+                                }</span>
+                        }
+                        <span class="cov0" title="0">if len(envValuesSlice) &gt; 0 </span><span class="cov0" title="0">{
+                                if err := setOptValue(&amp;optValueField, envValuesSlice); err != nil </span><span class="cov0" title="0">{
+                                        return fmt.Errorf("%s envName - %s: %w", util.GetFuncName(setOptValue), envName, err)
+                                }</span>
+                        }
+                } else<span class="cov0" title="0"> if val, ok := os.LookupEnv(envName); ok </span><span class="cov0" title="0">{
+                        if err := setOptValue(&amp;optValueField, val); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("%s envName - %s: %w", util.GetFuncName(setOptValue), envName, err)
+                        }</span>
+                }
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// TODO add availableInRuntime mapstructure flag and based on this flag throw the error if the user try to change cfg for this field through the http headers
+func (c *StartCommandConfig) SetFromHTTPRequestHeaders(header http.Header, logger *logrus.Logger) error <span class="cov0" title="0">{
+        e := reflect.ValueOf(*c)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov0" title="0">{
+                opt := e.Type().Field(i)
+                optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
+                optValueField := optAddr.Elem().FieldByName("Value")
+
+                headerName := optAddr.MethodByName("GetHeaderName").Call([]reflect.Value{})[0].String()
+                if values := header.Values(headerName); len(values) &gt; 0 </span><span class="cov0" title="0">{
+                        if err := setOptValueFromHTTPRequestHeader(&amp;optValueField, values); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("%s headerName - %s: %w", util.GetFuncName(setOptValueFromHTTPRequestHeader), headerName, err)
+                        }</span>
+                        <span class="cov0" title="0">if logger != nil </span><span class="cov0" title="0">{
+                                logger.Debugf("%s config value has been changed to `%v' based on %s request header", opt.Name, values, headerName)
+                        }</span>
+                }
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *StartCommandConfig) Validate() error <span class="cov0" title="0">{
+        if _, err := logrus.ParseLevel(c.LogLevel.Value); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("%s: %w", util.GetFuncName(logrus.ParseLevel), err)
+        }</span>
+        <span class="cov0" title="0">if _, err := url.Parse(c.RemoteURI.Value); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("%s: %w", util.GetFuncName(url.Parse), err)
+        }</span>
+        <span class="cov0" title="0">e := reflect.ValueOf(*c)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov0" title="0">{
+                opt := e.Type().Field(i)
+                optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
+                optValueField := optAddr.Elem().FieldByName("IsAddedToCLI")
+                if !optValueField.Bool() </span><span class="cov0" title="0">{
+                        return fmt.Errorf("configuration field '%s' has not been added to the CLI flags", opt.Name)
+                }</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *StartCommandConfig) GetLogLevelLogrus() logrus.Level <span class="cov0" title="0">{
+        logLevel, _ := logrus.ParseLevel(c.LogLevel.Value)
+        return logLevel
+}</span>
+
+func (c *StartCommandConfig) GetStateHash() string <span class="cov0" title="0">{
+        fieldsDump := ""
+        e := reflect.ValueOf(*c)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov0" title="0">{
+                opt := e.Type().Field(i)
+                optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
+                optValueField := optAddr.Elem().FieldByName("Value")
+                fieldsDump += fmt.Sprintf("%v", optValueField)
+        }</span>
+        <span class="cov0" title="0">return fmt.Sprintf("%x", md5.Sum([]byte(fieldsDump)))</span>
+}
+
+// TODO refactor "val any" to generic should accept string and []string
+func setOptValue(optValue *reflect.Value, val any) error <span class="cov0" title="0">{
+        switch optValue.Kind() </span>{
+        case reflect.String:<span class="cov0" title="0">
+                optValue.SetString(val.(string))</span>
+        case reflect.Int:<span class="cov0" title="0">
+                v, err := strconv.Atoi(val.(string))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("%s: %w", util.GetFuncName(strconv.Atoi), err)
+                }</span>
+                <span class="cov0" title="0">optValue.SetInt(int64(v))</span>
+        case reflect.Float64:<span class="cov0" title="0">
+                v, err := strconv.ParseFloat(val.(string), 32)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("%s: %w", util.GetFuncName(strconv.ParseFloat), err)
+                }</span>
+                <span class="cov0" title="0">optValue.SetFloat(v)</span>
+        case reflect.Slice:<span class="cov0" title="0">
+                valSlice := val.([]string)
+                optValue.Set(reflect.MakeSlice(optValue.Type(), len(valSlice), len(valSlice)))
+                for i := 0; i &lt; len(valSlice); i++ </span><span class="cov0" title="0">{
+                        optValue.Index(i).SetString(valSlice[i])
+                }</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func setOptValueFromHTTPRequestHeader(optValue *reflect.Value, val []string) error <span class="cov0" title="0">{
+        if optValue.Kind() == reflect.Slice </span><span class="cov0" title="0">{
+                return setOptValue(optValue, val)
+        }</span>
+        <span class="cov0" title="0">return setOptValue(optValue, val[0])</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package service
+
+import (
+        "bytes"
+        "context"
+        "fmt"
+        "github.com/graze/go-throttled"
+        "github.com/sirupsen/logrus"
+        "golang.org/x/time/rate"
+        "io"
+        "math"
+        "net/http"
+        "net/http/httputil"
+        "net/url"
+        "protty/internal/infrastructure/config"
+        "protty/pkg/util"
+        "strconv"
+        "strings"
+)
+
+type ReverseProxyService struct {
+        srv            *http.Server
+        reverseProxies map[string]*httputil.ReverseProxy
+        cfg            *config.StartCommandConfig
+        logger         *logrus.Logger
+}
+
+func NewReverseProxyService(logger *logrus.Logger) *ReverseProxyService <span class="cov0" title="0">{
+        s := &amp;ReverseProxyService{logger: logger, reverseProxies: map[string]*httputil.ReverseProxy{}}
+        return s
+}</span>
+
+func (s *ReverseProxyService) Start(cfg *config.StartCommandConfig) error <span class="cov0" title="0">{
+        s.cfg = cfg
+
+        s.logger.Infof("Start listen proxy on :%d port with config: %+v", s.cfg.LocalPort.Value, s.cfg)
+
+        mux := http.NewServeMux()
+        mux.HandleFunc("/", s.handleRequestAndRedirect)
+        s.srv = &amp;http.Server{
+                Addr:    fmt.Sprintf(":%d", s.cfg.LocalPort.Value),
+                Handler: mux,
+        }
+        return s.srv.ListenAndServe()
+}</span>
+
+func (s *ReverseProxyService) Stop(ctx context.Context) error <span class="cov0" title="0">{
+        s.logger.Infof("Stoping proxy")
+        return s.srv.Shutdown(ctx)
+}</span>
+
+func (s *ReverseProxyService) handleRequestAndRedirect(res http.ResponseWriter, req *http.Request) <span class="cov0" title="0">{
+        s.serveReverseProxy(res, req)
+        s.logRequestPayload(req)
+}</span>
+
+func (s *ReverseProxyService) logRequestPayload(req *http.Request) <span class="cov0" title="0">{
+        s.logger.WithField("method", req.Method).WithField("path", req.URL.Path).Infof("Request have been sent to %s", req.URL.Host)
+        // TODO add tracing log with body and other params like headers
+}</span>
+
+// Serve a reverse proxy for a given url
+func (s *ReverseProxyService) serveReverseProxy(res http.ResponseWriter, req *http.Request) <span class="cov0" title="0">{
+        cfg := s.getOverrideConfig(req)
+        reverseProxy := s.getReverseProxyByParams(*cfg)
+        s.modifyRequest(*cfg, req)
+        reverseProxy.ServeHTTP(res, req)
+}</span>
+
+func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *http.Request) <span class="cov0" title="0">{
+        host := strings.ReplaceAll(strings.ReplaceAll(cfg.RemoteURI.Value, "https://", ""), "http://", "")
+        req.Host, req.URL.Host = host, host
+        // Deleting encoding to keep availability for changing response
+        req.Header.Del("Accept-Encoding")
+
+        // Transform request URL
+        if cfg.TransformRequestUrlSED.Value != "" </span><span class="cov0" title="0">{
+                if modifiedURLRaw, _, err := util.SED(cfg.TransformRequestUrlSED.Value, []byte(req.URL.String())); err == nil </span><span class="cov0" title="0">{
+                        sourceURLRaw := req.URL.String()
+                        if modifiedURL, err := url.Parse(strings.Trim(string(modifiedURLRaw), "\n")); err == nil </span><span class="cov0" title="0">{ // TODO remove trim (currently it is a hotfix, cos the util.SED added \n at the end unexpectedly)
+                                req.URL = modifiedURL
+                                s.logger.Debugf("ModifyRequestURL: %s", getChangesLogMessage([]byte(sourceURLRaw), modifiedURLRaw, cfg.TransformRequestUrlSED.Value, cfg.TransformRequestUrlSED))
+                        }</span> else<span class="cov0" title="0"> {
+                                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(url.Parse), err)
+                                return
+                        }</span>
+                } else<span class="cov0" title="0"> {
+                        s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
+                }</span>
+        }
+
+        // Add request headers
+        <span class="cov0" title="0">for _, header := range cfg.AdditionalRequestHeaders.Value </span><span class="cov0" title="0">{
+                kv := strings.SplitN(header, ": ", 2)
+                if len(kv) != 2 </span><span class="cov0" title="0">{
+                        s.logger.Errorf("%s: %s: %s - %+v", util.GetCurrentFuncName(), util.GetFuncName(strings.SplitN), "returns not 2 values", kv)
+                        continue</span>
+                }
+                <span class="cov0" title="0">req.Header.Add(kv[0], kv[1])</span>
+        }
+
+        <span class="cov0" title="0">sourceRequestBody, err := io.ReadAll(req.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(io.ReadAll), err)
+                return
+        }</span>
+        <span class="cov0" title="0">if err = req.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(req.Body.Close), err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">modifiedRequestBody := sourceRequestBody
+
+        // Transform request body with SED
+        for _, sedExpr := range cfg.TransformRequestBodySED.Value </span><span class="cov0" title="0">{
+                modifiedRequestBody, sourceRequestBody, err = util.SED(sedExpr, modifiedRequestBody)
+                if err != nil </span><span class="cov0" title="0">{
+                        s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
+                        return
+                }</span>
+                <span class="cov0" title="0">s.logger.Debugf("ModifyRequestBody: %s", getChangesLogMessage(sourceRequestBody, modifiedRequestBody, sedExpr, cfg.TransformRequestBodySED))</span>
+        }
+
+        // Transform request body with JQ
+        <span class="cov0" title="0">for _, jqExpr := range cfg.TransformRequestBodyJQ.Value </span><span class="cov0" title="0">{
+                modifiedRequestBody, sourceRequestBody, err = util.JQ(jqExpr, modifiedRequestBody)
+                if err != nil </span><span class="cov0" title="0">{
+                        s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.JQ), err)
+                        return
+                }</span>
+                <span class="cov0" title="0">s.logger.Debugf("ModifyRequestBody: %s", getChangesLogMessage(sourceRequestBody, modifiedRequestBody, jqExpr, cfg.TransformRequestBodySED))</span>
+        }
+
+        <span class="cov0" title="0">req.Body = io.NopCloser(bytes.NewBuffer(modifiedRequestBody))
+        req.ContentLength = int64(len(modifiedRequestBody))</span>
+}
+
+func (s *ReverseProxyService) getReverseProxyByParams(cfg config.StartCommandConfig) *httputil.ReverseProxy <span class="cov0" title="0">{
+        var reverseProxy *httputil.ReverseProxy
+        var ok bool
+
+        // TODO memory leak - cos for every uniq combination, additional reverseProxy is creating (possible solution: make the LRU cache *with fixed size)
+        if reverseProxy, ok = s.reverseProxies[cfg.GetStateHash()]; !ok </span><span class="cov0" title="0">{
+                remoteURL, _ := url.Parse(cfg.RemoteURI.Value)
+                reverseProxy = httputil.NewSingleHostReverseProxy(remoteURL)
+                if cfg.ThrottleRateLimit.Value != 0 </span><span class="cov0" title="0">{
+                        // Another way to throttle requests on the handler side: https://github.com/go-chi/chi/blob/878319e482623b6e9c5787147e5b481f8879c49e/_examples/limits/main.go#L75
+                        reverseProxy.Transport = throttled.NewTransport(http.DefaultTransport, rate.NewLimiter(rate.Limit(cfg.ThrottleRateLimit.Value), 1))
+                }</span>
+                <span class="cov0" title="0">reverseProxy.ModifyResponse = s.getModifyResponseFunc(cfg)
+                s.reverseProxies[cfg.GetStateHash()] = reverseProxy</span>
+        }
+
+        <span class="cov0" title="0">return reverseProxy</span>
+}
+
+func (s *ReverseProxyService) getModifyResponseFunc(cfg config.StartCommandConfig) func(resp *http.Response) error <span class="cov0" title="0">{
+        return func(resp *http.Response) error </span><span class="cov0" title="0">{
+                sourceResponseBody, err := io.ReadAll(resp.Body)
+                if err != nil </span><span class="cov0" title="0">{
+                        s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(io.ReadAll), err)
+                        return nil
+                }</span>
+                <span class="cov0" title="0">if err = resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                        s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(resp.Body.Close), err)
+                        return nil
+                }</span>
+
+                <span class="cov0" title="0">modifiedResponseBody := sourceResponseBody
+
+                // Transform response body with SED
+                for _, sedExpr := range cfg.TransformResponseBodySED.Value </span><span class="cov0" title="0">{
+                        modifiedResponseBody, sourceResponseBody, err = util.SED(sedExpr, modifiedResponseBody)
+                        if err != nil </span><span class="cov0" title="0">{
+                                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
+                                return nil
+                        }</span>
+                        <span class="cov0" title="0">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, sedExpr, cfg.TransformResponseBodySED))</span>
+                }
+
+                // Transform response body with SED
+                <span class="cov0" title="0">for _, jqExpr := range cfg.TransformResponseBodyJQ.Value </span><span class="cov0" title="0">{
+                        modifiedResponseBody, sourceResponseBody, err = util.JQ(jqExpr, modifiedResponseBody)
+                        if err != nil </span><span class="cov0" title="0">{
+                                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.JQ), err)
+                                return nil
+                        }</span>
+                        <span class="cov0" title="0">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, jqExpr, cfg.TransformResponseBodyJQ))</span>
+                }
+
+                <span class="cov0" title="0">buf := bytes.NewBufferString("")
+                buf.Write(modifiedResponseBody)
+                resp.Body = io.NopCloser(buf)
+
+                resp.Body = io.NopCloser(bytes.NewBuffer(modifiedResponseBody))
+                resp.Header["Content-Length"] = []string{strconv.Itoa(len(modifiedResponseBody))}
+                resp.ContentLength = int64(len(modifiedResponseBody))
+
+                // Add response headers
+                for _, header := range cfg.AdditionalResponseHeaders.Value </span><span class="cov0" title="0">{
+                        kv := strings.SplitN(header, ": ", 2)
+                        if len(kv) != 2 </span><span class="cov0" title="0">{
+                                s.logger.Errorf("%s: %s: %s - %+v", util.GetCurrentFuncName(), util.GetFuncName(strings.SplitN), "returns not 2 values", kv)
+                                continue</span>
+                        }
+                        <span class="cov0" title="0">resp.Header.Add(kv[0], kv[1])</span>
+                }
+
+                <span class="cov0" title="0">return nil</span>
+        }
+}
+
+func (s *ReverseProxyService) getOverrideConfig(req *http.Request) *config.StartCommandConfig <span class="cov0" title="0">{
+        cfg := *s.cfg
+        if err := cfg.SetFromHTTPRequestHeaders(req.Header, s.logger); err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s. Reverting to original config", util.GetFuncName(cfg.SetFromHTTPRequestHeaders), err)
+                cfg = *s.cfg
+        }</span>
+        <span class="cov0" title="0">if err := cfg.Validate(); err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s. Reverting to original config", util.GetFuncName(cfg.Validate), err)
+                cfg = *s.cfg
+        }</span>
+        <span class="cov0" title="0">return &amp;cfg</span>
+}
+
+func getChangesLogMessage[T config.OptionValueType](source, modified []byte, expr string, o config.Option[T]) string <span class="cov0" title="0">{
+        if string(source) == string(modified) </span><span class="cov0" title="0">{
+                return fmt.Sprintf("the '%s' %s expression didn't change the data", expr, o.Name)
+        }</span> else<span class="cov0" title="0"> {
+                // TODO add diff to log
+                return fmt.Sprintf("the '%s' %s expression changed the data. Length difference: %d",
+                        expr, o.Name, int(math.Abs(float64(len(source)-len(modified)))))
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package util
 
 import (
         "reflect"
@@ -117,7 +733,7 @@ func GetFuncName(f interface{}) string <span class="cov10" title="2">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">package util
+		<pre class="file" id="file6" style="display: none">package util
 
 import (
         "encoding/json"
@@ -164,7 +780,7 @@ func JQ(jqExpr string, input []byte) ([]byte, []byte, error) <span class="cov0" 
 }
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package util
+		<pre class="file" id="file7" style="display: none">package util
 
 import (
         "regexp"
@@ -176,7 +792,7 @@ func ToKebabCase(str string) string <span class="cov0" title="0">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package util
+		<pre class="file" id="file8" style="display: none">package util
 
 import (
         "fmt"
