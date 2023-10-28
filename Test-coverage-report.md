@@ -5,9 +5,9 @@ An HTML test coverage report for branch `master` can be found here:
 
 The chart below tracks coverage over time for the unit tests:
 
-<img src="assets/coverage/unit/coverage-chart.svg" width=500>
+<img src="assets/coverage/unit/coverage-chart.svg" width=700>
 
 
 The chart below tracks coverage over time for the integration tests:
 
-<img src="assets/coverage/integration/coverage-chart.svg" width=500>
+<img src="assets/coverage/integration/coverage-chart.svg" width=700>
