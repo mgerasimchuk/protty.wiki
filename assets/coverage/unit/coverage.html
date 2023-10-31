@@ -739,6 +739,7 @@ import (
         "encoding/json"
         "fmt"
         "github.com/itchyny/gojq"
+        "reflect"
 )
 
 // JQ transform the input by jq expression
@@ -771,9 +772,14 @@ func JQ(jqExpr string, input []byte) ([]byte, []byte, error) <span class="cov0" 
                 }</span>
                 <span class="cov0" title="0">transformed = v</span>
         }
-        <span class="cov0" title="0">transformedJSON, err := json.Marshal(transformed)
-        if err != nil </span><span class="cov0" title="0">{
-                return input, input, fmt.Errorf("%s: %w", GetFuncName(json.Marshal), err)
+        <span class="cov0" title="0">var transformedJSON []byte
+        if reflect.TypeOf(transformed).Kind() == reflect.Map </span><span class="cov0" title="0">{
+                transformedJSON, err = json.Marshal(transformed)
+                if err != nil </span><span class="cov0" title="0">{
+                        return input, input, fmt.Errorf("%s: %w", GetFuncName(json.Marshal), err)
+                }</span>
+        } else<span class="cov0" title="0"> {
+                transformedJSON = []byte(fmt.Sprintf("%v", transformed))
         }</span>
 
         <span class="cov0" title="0">return transformedJSON, input, nil</span>
