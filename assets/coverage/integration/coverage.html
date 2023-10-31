@@ -65,11 +65,11 @@
 				
 				<option value="file4">protty/internal/infrastructure/config/start_command_config.go (71.9%)</option>
 				
-				<option value="file5">protty/internal/infrastructure/service/reverse_proxy.go (56.2%)</option>
+				<option value="file5">protty/internal/infrastructure/service/reverse_proxy.go (58.9%)</option>
 				
 				<option value="file6">protty/pkg/util/component_name.go (0.0%)</option>
 				
-				<option value="file7">protty/pkg/util/jq.go (0.0%)</option>
+				<option value="file7">protty/pkg/util/jq.go (72.0%)</option>
 				
 				<option value="file8">protty/pkg/util/kebab_case.go (100.0%)</option>
 				
@@ -106,7 +106,7 @@ type RootCommand struct {
         cobraCmd *cobra.Command
 }
 
-func NewRootCommand() *RootCommand <span class="cov5" title="2">{
+func NewRootCommand() *RootCommand <span class="cov6" title="3">{
         rootCommand := &amp;RootCommand{}
 
         rootCommand.cobraCmd = &amp;cobra.Command{
@@ -119,7 +119,7 @@ func NewRootCommand() *RootCommand <span class="cov5" title="2">{
         return rootCommand
 }</span>
 
-func (c *RootCommand) GetCobraCommand() *cobra.Command <span class="cov10" title="4">{
+func (c *RootCommand) GetCobraCommand() *cobra.Command <span class="cov10" title="6">{
         return c.cobraCmd
 }</span>
 </pre>
@@ -144,7 +144,7 @@ type StartCommand struct {
         errSetFromEnv   error
 }
 
-func NewStartCommand(cfg *config.StartCommandConfig, reverseProxySvc *service.ReverseProxyService, parentCommand *cobra.Command) *StartCommand <span class="cov3" title="2">{
+func NewStartCommand(cfg *config.StartCommandConfig, reverseProxySvc *service.ReverseProxyService, parentCommand *cobra.Command) *StartCommand <span class="cov3" title="3">{
         startCommand := &amp;StartCommand{
                 reverseProxySvc: reverseProxySvc,
                 cfg:             cfg,
@@ -181,24 +181,24 @@ func NewStartCommand(cfg *config.StartCommandConfig, reverseProxySvc *service.Re
         return startCommand
 }</span>
 
-func (c *StartCommand) GetCobraCommand() *cobra.Command <span class="cov3" title="2">{
+func (c *StartCommand) GetCobraCommand() *cobra.Command <span class="cov3" title="3">{
         return c.cobraCmd
 }</span>
 
-func (c *StartCommand) runE(cmd *cobra.Command, args []string) error <span class="cov3" title="2">{
+func (c *StartCommand) runE(cmd *cobra.Command, args []string) error <span class="cov3" title="3">{
         if c.errSetFromEnv != nil </span><span class="cov0" title="0">{
                 return c.errSetFromEnv
         }</span>
-        <span class="cov3" title="2">if err := c.cfg.Validate(); err != nil </span><span class="cov0" title="0">{
+        <span class="cov3" title="3">if err := c.cfg.Validate(); err != nil </span><span class="cov0" title="0">{
                 return err
         }</span>
-        <span class="cov3" title="2">if err := c.reverseProxySvc.Start(c.cfg); !errors.Is(err, http.ErrServerClosed) </span><span class="cov0" title="0">{
+        <span class="cov3" title="3">if err := c.reverseProxySvc.Start(c.cfg); !errors.Is(err, http.ErrServerClosed) </span><span class="cov0" title="0">{
                 return err
         }</span>
-        <span class="cov3" title="2">return nil</span>
+        <span class="cov3" title="3">return nil</span>
 }
 
-func (c *StartCommand) getExamples() string <span class="cov3" title="2">{
+func (c *StartCommand) getExamples() string <span class="cov3" title="3">{
         textTemplate := `  # Start the proxy with default values
   {{ .Cmd.CommandPath }}
   
@@ -234,10 +234,10 @@ func (c *StartCommand) getExamples() string <span class="cov3" title="2">{
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov3" title="2">return b.String()</span>
+        <span class="cov3" title="3">return b.String()</span>
 }
 
-func buildFlagArgs[T config.OptionValueType](o *config.Option[T]) (*T, string, T, string) <span class="cov10" title="22">{
+func buildFlagArgs[T config.OptionValueType](o *config.Option[T]) (*T, string, T, string) <span class="cov10" title="33">{
         o.MarkAsAddedToCLI()
         description := o.Description + fmt.Sprintf(" | Env variable alias: %s | Request header alias: %s", o.GetEnvName(), o.GetHeaderName())
         return &amp;o.Value, o.GetFlagName(), o.Value, description
@@ -261,7 +261,7 @@ type ProttyApp struct {
         reverseProxySvc *service.ReverseProxyService
 }
 
-func NewProttyApp(cfg *config.StartCommandConfig) *ProttyApp <span class="cov10" title="2">{
+func NewProttyApp(cfg *config.StartCommandConfig) *ProttyApp <span class="cov10" title="3">{
         app := &amp;ProttyApp{}
         app.logger = logrus.New()
         app.logger.SetLevel(cfg.GetLogLevelLogrus())
@@ -272,11 +272,11 @@ func NewProttyApp(cfg *config.StartCommandConfig) *ProttyApp <span class="cov10"
         return app
 }</span>
 
-func (a *ProttyApp) Start() error <span class="cov10" title="2">{
+func (a *ProttyApp) Start() error <span class="cov10" title="3">{
         return a.rootCmd.GetCobraCommand().Execute()
 }</span>
 
-func (a *ProttyApp) Stop(ctx context.Context) error <span class="cov10" title="2">{
+func (a *ProttyApp) Stop(ctx context.Context) error <span class="cov10" title="3">{
         return a.reverseProxySvc.Stop(ctx)
 }</span>
 </pre>
@@ -299,20 +299,20 @@ type Option[T OptionValueType] struct {
         Value        T
 }
 
-func (o *Option[T]) GetHeaderName() string <span class="cov8" title="66">{
+func (o *Option[T]) GetHeaderName() string <span class="cov8" title="99">{
         return strings.ToUpper("x-protty-" + o.GetFlagName())
 }</span>
 
-func (o *Option[T]) GetEnvName() string <span class="cov7" title="48">{
+func (o *Option[T]) GetEnvName() string <span class="cov8" title="72">{
         return strings.ToUpper(strings.ReplaceAll(o.GetFlagName(), "-", "_"))
 }</span>
 
-func (o *Option[T]) GetFlagName() string <span class="cov10" title="156">{
+func (o *Option[T]) GetFlagName() string <span class="cov10" title="234">{
         return util.ToKebabCase(o.Name)
 }</span>
 
 // MarkAsAddedToCLI developed for avoiding forgetting adding config's fields to the cobra CLI commands
-func (o *Option[T]) MarkAsAddedToCLI() <span class="cov6" title="22">{
+func (o *Option[T]) MarkAsAddedToCLI() <span class="cov6" title="33">{
         o.IsAddedToCLI = true
 }</span>
 </pre>
@@ -348,10 +348,10 @@ type StartCommandConfig struct {
         TransformResponseBodyJQ   Option[[]string] `description:"Pipeline of JQ expressions for response body transformation"`
 }
 
-func GetStartCommandConfig() *StartCommandConfig <span class="cov2" title="2">{
+func GetStartCommandConfig() *StartCommandConfig <span class="cov2" title="3">{
         cfg := StartCommandConfig{}
         e := reflect.ValueOf(cfg)
-        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov6" title="22">{
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov7" title="33">{
                 opt := e.Type().Field(i)
                 optAddr := reflect.ValueOf(&amp;cfg).Elem().FieldByName(opt.Name).Addr()
                 optValueField := optAddr.Elem().FieldByName("Value")
@@ -362,23 +362,23 @@ func GetStartCommandConfig() *StartCommandConfig <span class="cov2" title="2">{
 
                 // Set description from struct tag
                 optDescriptionField := optAddr.Elem().FieldByName("Description")
-                if tagValue := opt.Tag.Get("description"); tagValue != "" </span><span class="cov6" title="22">{
+                if tagValue := opt.Tag.Get("description"); tagValue != "" </span><span class="cov7" title="33">{
                         optDescriptionField.SetString(tagValue)
                 }</span>
 
                 // Set default from struct tag
-                <span class="cov6" title="22">if tagValue := opt.Tag.Get("default"); tagValue != "" </span><span class="cov4" title="6">{
+                <span class="cov7" title="33">if tagValue := opt.Tag.Get("default"); tagValue != "" </span><span class="cov4" title="9">{
                         if err := setOptValue(&amp;optValueField, tagValue); err != nil </span><span class="cov0" title="0">{
                                 panic(fmt.Sprintf("parsing default tag of option %s: %s", opt.Name, err))</span>
                         }
                 }
         }
-        <span class="cov2" title="2">return &amp;cfg</span>
+        <span class="cov2" title="3">return &amp;cfg</span>
 }
 
-func (c *StartCommandConfig) SetFromEnv() error <span class="cov2" title="2">{
+func (c *StartCommandConfig) SetFromEnv() error <span class="cov2" title="3">{
         e := reflect.ValueOf(*c)
-        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov6" title="22">{
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov7" title="33">{
                 opt := e.Type().Field(i)
                 optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
                 optValueField := optAddr.Elem().FieldByName("Value")
@@ -386,35 +386,35 @@ func (c *StartCommandConfig) SetFromEnv() error <span class="cov2" title="2">{
                 // Lookup for the env variable (can be move to the separate function)
                 envName := optAddr.MethodByName("GetEnvName").Call([]reflect.Value{})[0].String()
 
-                if optValueField.Kind() == reflect.Slice </span><span class="cov5" title="12">{
+                if optValueField.Kind() == reflect.Slice </span><span class="cov6" title="18">{
                         envValuesSlice := []string{}
                         sortedEnviron := os.Environ()
                         natsort.Sort(sortedEnviron)
-                        for _, envPair := range sortedEnviron </span><span class="cov10" title="108">{
+                        for _, envPair := range sortedEnviron </span><span class="cov10" title="162">{
                                 envPairSlice := strings.Split(envPair, "=")
                                 eName, eVal := envPairSlice[0], envPairSlice[1]
                                 if isMatch, _ := regexp.MatchString(envName+`(_\d+)?$`, eName); isMatch </span><span class="cov0" title="0">{
                                         envValuesSlice = append(envValuesSlice, eVal)
                                 }</span>
                         }
-                        <span class="cov5" title="12">if len(envValuesSlice) &gt; 0 </span><span class="cov0" title="0">{
+                        <span class="cov6" title="18">if len(envValuesSlice) &gt; 0 </span><span class="cov0" title="0">{
                                 if err := setOptValue(&amp;optValueField, envValuesSlice); err != nil </span><span class="cov0" title="0">{
                                         return fmt.Errorf("%s envName - %s: %w", util.GetFuncName(setOptValue), envName, err)
                                 }</span>
                         }
-                } else<span class="cov5" title="10"> if val, ok := os.LookupEnv(envName); ok </span><span class="cov0" title="0">{
+                } else<span class="cov5" title="15"> if val, ok := os.LookupEnv(envName); ok </span><span class="cov0" title="0">{
                         if err := setOptValue(&amp;optValueField, val); err != nil </span><span class="cov0" title="0">{
                                 return fmt.Errorf("%s envName - %s: %w", util.GetFuncName(setOptValue), envName, err)
                         }</span>
                 }
         }
-        <span class="cov2" title="2">return nil</span>
+        <span class="cov2" title="3">return nil</span>
 }
 
 // TODO add availableInRuntime mapstructure flag and based on this flag throw the error if the user try to change cfg for this field through the http headers
-func (c *StartCommandConfig) SetFromHTTPRequestHeaders(header http.Header, logger *logrus.Logger) error <span class="cov3" title="4">{
+func (c *StartCommandConfig) SetFromHTTPRequestHeaders(header http.Header, logger *logrus.Logger) error <span class="cov4" title="6">{
         e := reflect.ValueOf(*c)
-        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov8" title="44">{
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov8" title="66">{
                 opt := e.Type().Field(i)
                 optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
                 optValueField := optAddr.Elem().FieldByName("Value")
@@ -429,18 +429,18 @@ func (c *StartCommandConfig) SetFromHTTPRequestHeaders(header http.Header, logge
                         }</span>
                 }
         }
-        <span class="cov3" title="4">return nil</span>
+        <span class="cov4" title="6">return nil</span>
 }
 
-func (c *StartCommandConfig) Validate() error <span class="cov4" title="6">{
+func (c *StartCommandConfig) Validate() error <span class="cov4" title="9">{
         if _, err := logrus.ParseLevel(c.LogLevel.Value); err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("%s: %w", util.GetFuncName(logrus.ParseLevel), err)
         }</span>
-        <span class="cov4" title="6">if _, err := url.Parse(c.RemoteURI.Value); err != nil </span><span class="cov0" title="0">{
+        <span class="cov4" title="9">if _, err := url.Parse(c.RemoteURI.Value); err != nil </span><span class="cov0" title="0">{
                 return fmt.Errorf("%s: %w", util.GetFuncName(url.Parse), err)
         }</span>
-        <span class="cov4" title="6">e := reflect.ValueOf(*c)
-        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov9" title="66">{
+        <span class="cov4" title="9">e := reflect.ValueOf(*c)
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov9" title="99">{
                 opt := e.Type().Field(i)
                 optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
                 optValueField := optAddr.Elem().FieldByName("IsAddedToCLI")
@@ -448,37 +448,37 @@ func (c *StartCommandConfig) Validate() error <span class="cov4" title="6">{
                         return fmt.Errorf("configuration field '%s' has not been added to the CLI flags", opt.Name)
                 }</span>
         }
-        <span class="cov4" title="6">return nil</span>
+        <span class="cov4" title="9">return nil</span>
 }
 
-func (c *StartCommandConfig) GetLogLevelLogrus() logrus.Level <span class="cov2" title="2">{
+func (c *StartCommandConfig) GetLogLevelLogrus() logrus.Level <span class="cov2" title="3">{
         logLevel, _ := logrus.ParseLevel(c.LogLevel.Value)
         return logLevel
 }</span>
 
-func (c *StartCommandConfig) GetStateHash() string <span class="cov4" title="6">{
+func (c *StartCommandConfig) GetStateHash() string <span class="cov4" title="9">{
         fieldsDump := ""
         e := reflect.ValueOf(*c)
-        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov9" title="66">{
+        for i := 0; i &lt; e.NumField(); i++ </span><span class="cov9" title="99">{
                 opt := e.Type().Field(i)
                 optAddr := reflect.ValueOf(c).Elem().FieldByName(opt.Name).Addr()
                 optValueField := optAddr.Elem().FieldByName("Value")
                 fieldsDump += fmt.Sprintf("%v", optValueField)
         }</span>
-        <span class="cov4" title="6">return fmt.Sprintf("%x", md5.Sum([]byte(fieldsDump)))</span>
+        <span class="cov4" title="9">return fmt.Sprintf("%x", md5.Sum([]byte(fieldsDump)))</span>
 }
 
 // TODO refactor "val any" to generic should accept string and []string
-func setOptValue(optValue *reflect.Value, val any) error <span class="cov4" title="6">{
+func setOptValue(optValue *reflect.Value, val any) error <span class="cov4" title="9">{
         switch optValue.Kind() </span>{
-        case reflect.String:<span class="cov3" title="4">
+        case reflect.String:<span class="cov4" title="6">
                 optValue.SetString(val.(string))</span>
-        case reflect.Int:<span class="cov2" title="2">
+        case reflect.Int:<span class="cov2" title="3">
                 v, err := strconv.Atoi(val.(string))
                 if err != nil </span><span class="cov0" title="0">{
                         return fmt.Errorf("%s: %w", util.GetFuncName(strconv.Atoi), err)
                 }</span>
-                <span class="cov2" title="2">optValue.SetInt(int64(v))</span>
+                <span class="cov2" title="3">optValue.SetInt(int64(v))</span>
         case reflect.Float64:<span class="cov0" title="0">
                 v, err := strconv.ParseFloat(val.(string), 32)
                 if err != nil </span><span class="cov0" title="0">{
@@ -492,7 +492,7 @@ func setOptValue(optValue *reflect.Value, val any) error <span class="cov4" titl
                         optValue.Index(i).SetString(valSlice[i])
                 }</span>
         }
-        <span class="cov4" title="6">return nil</span>
+        <span class="cov4" title="9">return nil</span>
 }
 
 func setOptValueFromHTTPRequestHeader(optValue *reflect.Value, val []string) error <span class="cov0" title="0">{
@@ -530,12 +530,12 @@ type ReverseProxyService struct {
         logger         *logrus.Logger
 }
 
-func NewReverseProxyService(logger *logrus.Logger) *ReverseProxyService <span class="cov5" title="2">{
+func NewReverseProxyService(logger *logrus.Logger) *ReverseProxyService <span class="cov6" title="3">{
         s := &amp;ReverseProxyService{logger: logger, reverseProxies: map[string]*httputil.ReverseProxy{}}
         return s
 }</span>
 
-func (s *ReverseProxyService) Start(cfg *config.StartCommandConfig) error <span class="cov5" title="2">{
+func (s *ReverseProxyService) Start(cfg *config.StartCommandConfig) error <span class="cov6" title="3">{
         s.cfg = cfg
 
         s.logger.Infof("Start listen proxy on :%d port with config: %+v", s.cfg.LocalPort.Value, s.cfg)
@@ -549,30 +549,30 @@ func (s *ReverseProxyService) Start(cfg *config.StartCommandConfig) error <span 
         return s.srv.ListenAndServe()
 }</span>
 
-func (s *ReverseProxyService) Stop(ctx context.Context) error <span class="cov5" title="2">{
+func (s *ReverseProxyService) Stop(ctx context.Context) error <span class="cov6" title="3">{
         s.logger.Infof("Stoping proxy")
         return s.srv.Shutdown(ctx)
 }</span>
 
-func (s *ReverseProxyService) handleRequestAndRedirect(res http.ResponseWriter, req *http.Request) <span class="cov10" title="4">{
+func (s *ReverseProxyService) handleRequestAndRedirect(res http.ResponseWriter, req *http.Request) <span class="cov10" title="6">{
         s.serveReverseProxy(res, req)
         s.logRequestPayload(req)
 }</span>
 
-func (s *ReverseProxyService) logRequestPayload(req *http.Request) <span class="cov10" title="4">{
+func (s *ReverseProxyService) logRequestPayload(req *http.Request) <span class="cov10" title="6">{
         s.logger.WithField("method", req.Method).WithField("path", req.URL.Path).Infof("Request have been sent to %s", req.URL.Host)
         // TODO add tracing log with body and other params like headers
 }</span>
 
 // Serve a reverse proxy for a given url
-func (s *ReverseProxyService) serveReverseProxy(res http.ResponseWriter, req *http.Request) <span class="cov10" title="4">{
+func (s *ReverseProxyService) serveReverseProxy(res http.ResponseWriter, req *http.Request) <span class="cov10" title="6">{
         cfg := s.getOverrideConfig(req)
         reverseProxy := s.getReverseProxyByParams(*cfg)
         s.modifyRequest(*cfg, req)
         reverseProxy.ServeHTTP(res, req)
 }</span>
 
-func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *http.Request) <span class="cov10" title="4">{
+func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *http.Request) <span class="cov10" title="6">{
         host := strings.ReplaceAll(strings.ReplaceAll(cfg.RemoteURI.Value, "https://", ""), "http://", "")
         req.Host, req.URL.Host = host, host
         // Deleting encoding to keep availability for changing response
@@ -595,7 +595,7 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
         }
 
         // Add request headers
-        <span class="cov10" title="4">for _, header := range cfg.AdditionalRequestHeaders.Value </span><span class="cov0" title="0">{
+        <span class="cov10" title="6">for _, header := range cfg.AdditionalRequestHeaders.Value </span><span class="cov0" title="0">{
                 kv := strings.SplitN(header, ": ", 2)
                 if len(kv) != 2 </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s - %+v", util.GetCurrentFuncName(), util.GetFuncName(strings.SplitN), "returns not 2 values", kv)
@@ -604,17 +604,17 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
                 <span class="cov0" title="0">req.Header.Add(kv[0], kv[1])</span>
         }
 
-        <span class="cov10" title="4">sourceRequestBody, err := io.ReadAll(req.Body)
+        <span class="cov10" title="6">sourceRequestBody, err := io.ReadAll(req.Body)
         if err != nil </span><span class="cov0" title="0">{
                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(io.ReadAll), err)
                 return
         }</span>
-        <span class="cov10" title="4">if err = req.Body.Close(); err != nil </span><span class="cov0" title="0">{
+        <span class="cov10" title="6">if err = req.Body.Close(); err != nil </span><span class="cov0" title="0">{
                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(req.Body.Close), err)
                 return
         }</span>
 
-        <span class="cov10" title="4">modifiedRequestBody := sourceRequestBody
+        <span class="cov10" title="6">modifiedRequestBody := sourceRequestBody
 
         // Transform request body with SED
         for _, sedExpr := range cfg.TransformRequestBodySED.Value </span><span class="cov0" title="0">{
@@ -627,7 +627,7 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
         }
 
         // Transform request body with JQ
-        <span class="cov10" title="4">for _, jqExpr := range cfg.TransformRequestBodyJQ.Value </span><span class="cov0" title="0">{
+        <span class="cov10" title="6">for _, jqExpr := range cfg.TransformRequestBodyJQ.Value </span><span class="cov0" title="0">{
                 modifiedRequestBody, sourceRequestBody, err = util.JQ(jqExpr, modifiedRequestBody)
                 if err != nil </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.JQ), err)
@@ -636,64 +636,64 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
                 <span class="cov0" title="0">s.logger.Debugf("ModifyRequestBody: %s", getChangesLogMessage(sourceRequestBody, modifiedRequestBody, jqExpr, cfg.TransformRequestBodySED))</span>
         }
 
-        <span class="cov10" title="4">req.Body = io.NopCloser(bytes.NewBuffer(modifiedRequestBody))
+        <span class="cov10" title="6">req.Body = io.NopCloser(bytes.NewBuffer(modifiedRequestBody))
         req.ContentLength = int64(len(modifiedRequestBody))</span>
 }
 
-func (s *ReverseProxyService) getReverseProxyByParams(cfg config.StartCommandConfig) *httputil.ReverseProxy <span class="cov10" title="4">{
+func (s *ReverseProxyService) getReverseProxyByParams(cfg config.StartCommandConfig) *httputil.ReverseProxy <span class="cov10" title="6">{
         var reverseProxy *httputil.ReverseProxy
         var ok bool
 
         // TODO memory leak - cos for every uniq combination, additional reverseProxy is creating (possible solution: make the LRU cache *with fixed size)
-        if reverseProxy, ok = s.reverseProxies[cfg.GetStateHash()]; !ok </span><span class="cov5" title="2">{
+        if reverseProxy, ok = s.reverseProxies[cfg.GetStateHash()]; !ok </span><span class="cov6" title="3">{
                 remoteURL, _ := url.Parse(cfg.RemoteURI.Value)
                 reverseProxy = httputil.NewSingleHostReverseProxy(remoteURL)
                 if cfg.ThrottleRateLimit.Value != 0 </span><span class="cov0" title="0">{
                         // Another way to throttle requests on the handler side: https://github.com/go-chi/chi/blob/878319e482623b6e9c5787147e5b481f8879c49e/_examples/limits/main.go#L75
                         reverseProxy.Transport = throttled.NewTransport(http.DefaultTransport, rate.NewLimiter(rate.Limit(cfg.ThrottleRateLimit.Value), 1))
                 }</span>
-                <span class="cov5" title="2">reverseProxy.ModifyResponse = s.getModifyResponseFunc(cfg)
+                <span class="cov6" title="3">reverseProxy.ModifyResponse = s.getModifyResponseFunc(cfg)
                 s.reverseProxies[cfg.GetStateHash()] = reverseProxy</span>
         }
 
-        <span class="cov10" title="4">return reverseProxy</span>
+        <span class="cov10" title="6">return reverseProxy</span>
 }
 
-func (s *ReverseProxyService) getModifyResponseFunc(cfg config.StartCommandConfig) func(resp *http.Response) error <span class="cov5" title="2">{
-        return func(resp *http.Response) error </span><span class="cov10" title="4">{
+func (s *ReverseProxyService) getModifyResponseFunc(cfg config.StartCommandConfig) func(resp *http.Response) error <span class="cov6" title="3">{
+        return func(resp *http.Response) error </span><span class="cov10" title="6">{
                 sourceResponseBody, err := io.ReadAll(resp.Body)
                 if err != nil </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(io.ReadAll), err)
                         return nil
                 }</span>
-                <span class="cov10" title="4">if err = resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                <span class="cov10" title="6">if err = resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(resp.Body.Close), err)
                         return nil
                 }</span>
 
-                <span class="cov10" title="4">modifiedResponseBody := sourceResponseBody
+                <span class="cov10" title="6">modifiedResponseBody := sourceResponseBody
 
                 // Transform response body with SED
-                for _, sedExpr := range cfg.TransformResponseBodySED.Value </span><span class="cov5" title="2">{
+                for _, sedExpr := range cfg.TransformResponseBodySED.Value </span><span class="cov4" title="2">{
                         modifiedResponseBody, sourceResponseBody, err = util.SED(sedExpr, modifiedResponseBody)
                         if err != nil </span><span class="cov0" title="0">{
                                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
                                 return nil
                         }</span>
-                        <span class="cov5" title="2">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, sedExpr, cfg.TransformResponseBodySED))</span>
+                        <span class="cov4" title="2">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, sedExpr, cfg.TransformResponseBodySED))</span>
                 }
 
                 // Transform response body with SED
-                <span class="cov10" title="4">for _, jqExpr := range cfg.TransformResponseBodyJQ.Value </span><span class="cov0" title="0">{
+                <span class="cov10" title="6">for _, jqExpr := range cfg.TransformResponseBodyJQ.Value </span><span class="cov4" title="2">{
                         modifiedResponseBody, sourceResponseBody, err = util.JQ(jqExpr, modifiedResponseBody)
                         if err != nil </span><span class="cov0" title="0">{
                                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.JQ), err)
                                 return nil
                         }</span>
-                        <span class="cov0" title="0">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, jqExpr, cfg.TransformResponseBodyJQ))</span>
+                        <span class="cov4" title="2">s.logger.Debugf("ModifyResponseBody: %s", getChangesLogMessage(sourceResponseBody, modifiedResponseBody, jqExpr, cfg.TransformResponseBodyJQ))</span>
                 }
 
-                <span class="cov10" title="4">buf := bytes.NewBufferString("")
+                <span class="cov10" title="6">buf := bytes.NewBufferString("")
                 buf.Write(modifiedResponseBody)
                 resp.Body = io.NopCloser(buf)
 
@@ -711,27 +711,27 @@ func (s *ReverseProxyService) getModifyResponseFunc(cfg config.StartCommandConfi
                         <span class="cov0" title="0">resp.Header.Add(kv[0], kv[1])</span>
                 }
 
-                <span class="cov10" title="4">return nil</span>
+                <span class="cov10" title="6">return nil</span>
         }
 }
 
-func (s *ReverseProxyService) getOverrideConfig(req *http.Request) *config.StartCommandConfig <span class="cov10" title="4">{
+func (s *ReverseProxyService) getOverrideConfig(req *http.Request) *config.StartCommandConfig <span class="cov10" title="6">{
         cfg := *s.cfg
         if err := cfg.SetFromHTTPRequestHeaders(req.Header, s.logger); err != nil </span><span class="cov0" title="0">{
                 s.logger.Errorf("%s: %s. Reverting to original config", util.GetFuncName(cfg.SetFromHTTPRequestHeaders), err)
                 cfg = *s.cfg
         }</span>
-        <span class="cov10" title="4">if err := cfg.Validate(); err != nil </span><span class="cov0" title="0">{
+        <span class="cov10" title="6">if err := cfg.Validate(); err != nil </span><span class="cov0" title="0">{
                 s.logger.Errorf("%s: %s. Reverting to original config", util.GetFuncName(cfg.Validate), err)
                 cfg = *s.cfg
         }</span>
-        <span class="cov10" title="4">return &amp;cfg</span>
+        <span class="cov10" title="6">return &amp;cfg</span>
 }
 
-func getChangesLogMessage[T config.OptionValueType](source, modified []byte, expr string, o config.Option[T]) string <span class="cov5" title="2">{
+func getChangesLogMessage[T config.OptionValueType](source, modified []byte, expr string, o config.Option[T]) string <span class="cov7" title="4">{
         if string(source) == string(modified) </span><span class="cov0" title="0">{
                 return fmt.Sprintf("the '%s' %s expression didn't change the data", expr, o.Name)
-        }</span> else<span class="cov5" title="2"> {
+        }</span> else<span class="cov7" title="4"> {
                 // TODO add diff to log
                 return fmt.Sprintf("the '%s' %s expression changed the data. Length difference: %d",
                         expr, o.Name, int(math.Abs(float64(len(source)-len(modified)))))
@@ -778,44 +778,50 @@ import (
         "encoding/json"
         "fmt"
         "github.com/itchyny/gojq"
+        "reflect"
 )
 
 // JQ transform the input by jq expression
 // in the error case returns the original input
-func JQ(jqExpr string, input []byte) ([]byte, []byte, error) <span class="cov0" title="0">{
+func JQ(jqExpr string, input []byte) ([]byte, []byte, error) <span class="cov5" title="2">{
         if len(input) == 0 || len(jqExpr) == 0 </span><span class="cov0" title="0">{
                 return input, input, nil
         }</span>
 
-        <span class="cov0" title="0">query, err := gojq.Parse(jqExpr)
+        <span class="cov5" title="2">query, err := gojq.Parse(jqExpr)
         if err != nil </span><span class="cov0" title="0">{
                 return input, input, fmt.Errorf("%s: %w", GetFuncName(gojq.Parse), err)
         }</span>
 
-        <span class="cov0" title="0">var inputObject any
+        <span class="cov5" title="2">var inputObject any
         err = json.Unmarshal(input, &amp;inputObject)
         if err != nil </span><span class="cov0" title="0">{
                 return input, input, fmt.Errorf("%s: %w", GetFuncName(json.Unmarshal), err)
         }</span>
 
-        <span class="cov0" title="0">iter := query.Run(inputObject)
+        <span class="cov5" title="2">iter := query.Run(inputObject)
         var transformed any
-        for </span><span class="cov0" title="0">{
+        for </span><span class="cov10" title="4">{
                 v, ok := iter.Next()
-                if !ok </span><span class="cov0" title="0">{
+                if !ok </span><span class="cov5" title="2">{
                         break</span>
                 }
-                <span class="cov0" title="0">if err, ok = v.(error); ok </span><span class="cov0" title="0">{
+                <span class="cov5" title="2">if err, ok = v.(error); ok </span><span class="cov0" title="0">{
                         return input, input, fmt.Errorf("%s: %w", GetFuncName(iter.Next), err)
                 }</span>
-                <span class="cov0" title="0">transformed = v</span>
+                <span class="cov5" title="2">transformed = v</span>
         }
-        <span class="cov0" title="0">transformedJSON, err := json.Marshal(transformed)
-        if err != nil </span><span class="cov0" title="0">{
-                return input, input, fmt.Errorf("%s: %w", GetFuncName(json.Marshal), err)
+        <span class="cov5" title="2">var transformedJSON []byte
+        if reflect.TypeOf(transformed).Kind() == reflect.Map </span><span class="cov0" title="0">{
+                transformedJSON, err = json.Marshal(transformed)
+                if err != nil </span><span class="cov0" title="0">{
+                        return input, input, fmt.Errorf("%s: %w", GetFuncName(json.Marshal), err)
+                }</span>
+        } else<span class="cov5" title="2"> {
+                transformedJSON = []byte(fmt.Sprintf("%v", transformed))
         }</span>
 
-        <span class="cov0" title="0">return transformedJSON, input, nil</span>
+        <span class="cov5" title="2">return transformedJSON, input, nil</span>
 }
 </pre>
 		
@@ -826,7 +832,7 @@ import (
         "strings"
 )
 
-func ToKebabCase(str string) string <span class="cov10" title="156">{
+func ToKebabCase(str string) string <span class="cov10" title="234">{
         return strings.ToLower(regexp.MustCompile(`([a-z])([A-Z])`).ReplaceAllString(str, "$1-$2"))
 }</span>
 </pre>
