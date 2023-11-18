@@ -833,10 +833,10 @@ func SED(sedExpr string, input []byte) ([]byte, []byte, error) <span class="cov1
                 return input, input, fmt.Errorf("%s: %w", GetFuncName(engine.RunString), err)
         }</span>
         // remove last \n cos sed adds this by default
-        <span class="cov10" title="5">if !strings.HasSuffix(string(input), "\n") &amp;&amp; strings.HasSuffix(output, "\n") </span><span class="cov8" title="4">{
+        <span class="cov8" title="4">if !strings.HasSuffix(string(input), "\n") &amp;&amp; strings.HasSuffix(output, "\n") </span><span class="cov7" title="3">{
                 output = output[:len(output)-1]
         }</span>
-        <span class="cov10" title="5">return []byte(output), input, nil</span>
+        <span class="cov8" title="4">return []byte(output), input, nil</span>
 }
 </pre>
 		
