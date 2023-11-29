@@ -55,25 +55,25 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">protty/internal/adapter/cli/root.go (100.0%)</option>
+				<option value="file0">github.com/mgerasimchuk/protty/internal/adapter/cli/root.go (100.0%)</option>
 				
-				<option value="file1">protty/internal/adapter/cli/start.go (88.6%)</option>
+				<option value="file1">github.com/mgerasimchuk/protty/internal/adapter/cli/start.go (88.6%)</option>
 				
-				<option value="file2">protty/internal/infrastructure/app/protty.go (100.0%)</option>
+				<option value="file2">github.com/mgerasimchuk/protty/internal/infrastructure/app/protty.go (100.0%)</option>
 				
-				<option value="file3">protty/internal/infrastructure/config/option.go (100.0%)</option>
+				<option value="file3">github.com/mgerasimchuk/protty/internal/infrastructure/config/option.go (100.0%)</option>
 				
-				<option value="file4">protty/internal/infrastructure/config/start_command_config.go (71.9%)</option>
+				<option value="file4">github.com/mgerasimchuk/protty/internal/infrastructure/config/start_command_config.go (71.9%)</option>
 				
-				<option value="file5">protty/internal/infrastructure/service/reverse_proxy.go (58.9%)</option>
+				<option value="file5">github.com/mgerasimchuk/protty/internal/infrastructure/service/reverse_proxy.go (58.9%)</option>
 				
-				<option value="file6">protty/pkg/util/component_name.go (0.0%)</option>
+				<option value="file6">github.com/mgerasimchuk/protty/pkg/util/component_name.go (0.0%)</option>
 				
-				<option value="file7">protty/pkg/util/jq.go (72.0%)</option>
+				<option value="file7">github.com/mgerasimchuk/protty/pkg/util/jq.go (72.0%)</option>
 				
-				<option value="file8">protty/pkg/util/kebab_case.go (100.0%)</option>
+				<option value="file8">github.com/mgerasimchuk/protty/pkg/util/kebab_case.go (100.0%)</option>
 				
-				<option value="file9">protty/pkg/util/sed.go (72.7%)</option>
+				<option value="file9">github.com/mgerasimchuk/protty/pkg/util/sed.go (72.7%)</option>
 				
 				</select>
 			</div>
@@ -141,10 +141,10 @@ func (c *RootCommand) GetCobraCommand() *cobra.Command <span class="cov10" title
 import (
         "errors"
         "fmt"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/config"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/service"
         "github.com/spf13/cobra"
         "net/http"
-        "protty/internal/infrastructure/config"
-        "protty/internal/infrastructure/service"
         "strings"
         "text/template"
 )
@@ -260,10 +260,10 @@ func buildFlagArgs[T config.OptionValueType](o *config.Option[T]) (*T, string, T
 
 import (
         "context"
+        "github.com/mgerasimchuk/protty/internal/adapter/cli"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/config"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/service"
         "github.com/sirupsen/logrus"
-        "protty/internal/adapter/cli"
-        "protty/internal/infrastructure/config"
-        "protty/internal/infrastructure/service"
 )
 
 type ProttyApp struct {
@@ -296,7 +296,7 @@ func (a *ProttyApp) Stop(ctx context.Context) error <span class="cov10" title="3
 		<pre class="file" id="file3" style="display: none">package config
 
 import (
-        "protty/pkg/util"
+        "github.com/mgerasimchuk/protty/pkg/util"
         "strings"
 )
 
@@ -335,11 +335,11 @@ import (
         "crypto/md5"
         "fmt"
         "github.com/facette/natsort"
+        "github.com/mgerasimchuk/protty/pkg/util"
         "github.com/sirupsen/logrus"
         "net/http"
         "net/url"
         "os"
-        "protty/pkg/util"
         "reflect"
         "regexp"
         "strconv"
@@ -522,6 +522,8 @@ import (
         "context"
         "fmt"
         "github.com/graze/go-throttled"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/config"
+        "github.com/mgerasimchuk/protty/pkg/util"
         "github.com/sirupsen/logrus"
         "golang.org/x/time/rate"
         "io"
@@ -529,8 +531,6 @@ import (
         "net/http"
         "net/http/httputil"
         "net/url"
-        "protty/internal/infrastructure/config"
-        "protty/pkg/util"
         "strconv"
         "strings"
 )
