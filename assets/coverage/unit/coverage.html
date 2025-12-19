@@ -482,11 +482,6 @@ import (
         "bytes"
         "context"
         "fmt"
-        "github.com/graze/go-throttled"
-        "github.com/mgerasimchuk/protty/internal/infrastructure/config"
-        "github.com/mgerasimchuk/protty/pkg/util"
-        "github.com/sirupsen/logrus"
-        "golang.org/x/time/rate"
         "io"
         "math"
         "net/http"
@@ -494,6 +489,12 @@ import (
         "net/url"
         "strconv"
         "strings"
+
+        "github.com/graze/go-throttled"
+        "github.com/mgerasimchuk/protty/internal/infrastructure/config"
+        "github.com/mgerasimchuk/protty/pkg/util"
+        "github.com/sirupsen/logrus"
+        "golang.org/x/time/rate"
 )
 
 type ReverseProxyService struct {
@@ -541,26 +542,42 @@ func (s *ReverseProxyService) logRequestPayload(req *http.Request) <span class="
 func (s *ReverseProxyService) serveReverseProxy(res http.ResponseWriter, req *http.Request) <span class="cov0" title="0">{
         cfg := s.getOverrideConfig(req)
         reverseProxy := s.getReverseProxyByParams(*cfg)
-        s.modifyRequest(*cfg, req)
-        reverseProxy.ServeHTTP(res, req)
+        modifiedReq := s.getModifiedRequest(*cfg, req)
+
+        reverseProxy.ServeHTTP(res, modifiedReq)
 }</span>
 
-func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *http.Request) <span class="cov0" title="0">{
-        host := strings.ReplaceAll(strings.ReplaceAll(cfg.RemoteURI.Value, "https://", ""), "http://", "")
-        req.Host, req.URL.Host = host, host
-        // Deleting encoding to keep availability for changing response
-        req.Header.Del("Accept-Encoding")
+func (s *ReverseProxyService) getModifiedRequest(cfg config.StartCommandConfig, req *http.Request) *http.Request <span class="cov0" title="0">{
+        modifiedReq, err := http.NewRequest(req.Method, req.RequestURI, req.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(http.NewRequest), err)
+                return req
+        }</span>
+
+        <span class="cov0" title="0">for headerKey, headerValues := range req.Header </span><span class="cov0" title="0">{
+                headerKey = strings.ToLower(headerKey)
+                if headerKey == "accept-encoding" || // Skipping encoding to keep availability for changing response (for example in case of using gzip, we would not be able to make a replacing in response body)
+                        strings.HasPrefix(headerKey, "x-protty-") </span><span class="cov0" title="0">{ // Skipping x-protty-* headers cos they need only for protty
+                        continue</span>
+                }
+                <span class="cov0" title="0">for _, headerValue := range headerValues </span><span class="cov0" title="0">{
+                        modifiedReq.Header.Add(headerKey, headerValue)
+                }</span>
+        }
+
+        <span class="cov0" title="0">host := strings.ReplaceAll(strings.ReplaceAll(cfg.RemoteURI.Value, "https://", ""), "http://", "")
+        modifiedReq.Host, modifiedReq.URL.Host = host, host
 
         // Transform request URL
         if cfg.TransformRequestUrlSED.Value != "" </span><span class="cov0" title="0">{
-                if modifiedURLRaw, _, err := util.SED(cfg.TransformRequestUrlSED.Value, []byte(req.URL.String())); err == nil </span><span class="cov0" title="0">{
-                        sourceURLRaw := req.URL.String()
+                if modifiedURLRaw, _, err := util.SED(cfg.TransformRequestUrlSED.Value, []byte(modifiedReq.URL.String())); err == nil </span><span class="cov0" title="0">{
+                        sourceURLRaw := modifiedReq.URL.String()
                         if modifiedURL, err := url.Parse(strings.Trim(string(modifiedURLRaw), "\n")); err == nil </span><span class="cov0" title="0">{ // TODO remove trim (currently it is a hotfix, cos the util.SED added \n at the end unexpectedly)
-                                req.URL = modifiedURL
+                                modifiedReq.URL = modifiedURL
                                 s.logger.Debugf("ModifyRequestURL: %s", getChangesLogMessage([]byte(sourceURLRaw), modifiedURLRaw, cfg.TransformRequestUrlSED.Value, cfg.TransformRequestUrlSED))
                         }</span> else<span class="cov0" title="0"> {
                                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(url.Parse), err)
-                                return
+                                return req
                         }</span>
                 } else<span class="cov0" title="0"> {
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
@@ -574,17 +591,17 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
                         s.logger.Errorf("%s: %s: %s - %+v", util.GetCurrentFuncName(), util.GetFuncName(strings.SplitN), "returns not 2 values", kv)
                         continue</span>
                 }
-                <span class="cov0" title="0">req.Header.Add(kv[0], kv[1])</span>
+                <span class="cov0" title="0">modifiedReq.Header.Add(kv[0], kv[1])</span>
         }
 
-        <span class="cov0" title="0">sourceRequestBody, err := io.ReadAll(req.Body)
+        <span class="cov0" title="0">sourceRequestBody, err := io.ReadAll(modifiedReq.Body)
         if err != nil </span><span class="cov0" title="0">{
                 s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(io.ReadAll), err)
-                return
+                return req
         }</span>
-        <span class="cov0" title="0">if err = req.Body.Close(); err != nil </span><span class="cov0" title="0">{
-                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(req.Body.Close), err)
-                return
+        <span class="cov0" title="0">if err = modifiedReq.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(modifiedReq.Body.Close), err)
+                return req
         }</span>
 
         <span class="cov0" title="0">modifiedRequestBody := sourceRequestBody
@@ -594,7 +611,7 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
                 modifiedRequestBody, sourceRequestBody, err = util.SED(sedExpr, modifiedRequestBody)
                 if err != nil </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.SED), err)
-                        return
+                        return req
                 }</span>
                 <span class="cov0" title="0">s.logger.Debugf("ModifyRequestBody: %s", getChangesLogMessage(sourceRequestBody, modifiedRequestBody, sedExpr, cfg.TransformRequestBodySED))</span>
         }
@@ -604,13 +621,15 @@ func (s *ReverseProxyService) modifyRequest(cfg config.StartCommandConfig, req *
                 modifiedRequestBody, sourceRequestBody, err = util.JQ(jqExpr, modifiedRequestBody)
                 if err != nil </span><span class="cov0" title="0">{
                         s.logger.Errorf("%s: %s: %s", util.GetCurrentFuncName(), util.GetFuncName(util.JQ), err)
-                        return
+                        return req
                 }</span>
                 <span class="cov0" title="0">s.logger.Debugf("ModifyRequestBody: %s", getChangesLogMessage(sourceRequestBody, modifiedRequestBody, jqExpr, cfg.TransformRequestBodySED))</span>
         }
 
-        <span class="cov0" title="0">req.Body = io.NopCloser(bytes.NewBuffer(modifiedRequestBody))
-        req.ContentLength = int64(len(modifiedRequestBody))</span>
+        <span class="cov0" title="0">modifiedReq.Body = io.NopCloser(bytes.NewBuffer(modifiedRequestBody))
+        modifiedReq.ContentLength = int64(len(modifiedRequestBody))
+
+        return modifiedReq</span>
 }
 
 func (s *ReverseProxyService) getReverseProxyByParams(cfg config.StartCommandConfig) *httputil.ReverseProxy <span class="cov0" title="0">{
